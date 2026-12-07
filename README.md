@@ -16,11 +16,30 @@ Zsh support may be added later; the layout (`<tool>/file`, plus a plain
 Interactive `git log` browser built on [fzf](https://github.com/junegunn/fzf).
 Run it as `git browse` from any repository. Optional niceties if present:
 `diff-so-fancy` (prettier diffs) and a clipboard helper named `cb`
-(copy commit SHA with Tab). In a devcontainer you can install fzf via a
-feature, e.g. `"ghcr.io/audigos/features/fzf": {}` or `apt-get install fzf`.
+(copy commit SHA with Tab).
 
 Vendored from [agross/dotfiles](https://github.com/agross/dotfiles)
 (`git/bin/git-browse`).
+
+### Installing fzf in a devcontainer
+
+`git-browse` needs `fzf`. If your base image does not ship it, install it
+with a devcontainer feature in the project's `devcontainer.json`:
+
+```jsonc
+{
+  "name": "My project",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    // fzf, pinned to major version 1 of the feature (see its docs for
+    // a "version" option, e.g. "v0.72.0")
+    "ghcr.io/jsburckhardt/devcontainer-features/fzf": {}
+  }
+}
+```
+
+Alternatively, without a feature, add it to the image or run
+`apt-get install -y fzf` in a `postCreateCommand`.
 
 ## Installation
 
