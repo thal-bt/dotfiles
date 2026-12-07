@@ -8,9 +8,16 @@
 
 function parse_args() {
   preview=(--preview "$(show_commit --preview)")
+  log_opts=()
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --)
+        shift
+        log_opts=("$@")
+        break
+        ;;
+
       --no-preview)
         preview=()
         ;;
@@ -30,12 +37,16 @@ function show_help() {
   local help
 
   help=$(cat << 'EOS'
-%s [--no-preview]
+%s [--no-preview] [--] [<git log options>]
 
 Browse git history using fzf.
 
 Options:
   --no-preview  Do not show preview with the commit diff
+
+Anything after -- is passed to git log, e.g.
+  git browse -- -S this_changed
+  git browse -- -20
 
 Key bindings:
   Ctrl+H        Preview pane page down
@@ -93,7 +104,8 @@ parse_args "$@"
 
 git log --graph \
         --color=always \
-        --format='%C(auto)%h%d %s %C(black)%C(bold)%cr' |
+        --format='%C(auto)%h%d %s %C(black)%C(bold)%cr' \
+        "${log_opts[@]}" |
   fzf --ansi \
       --height=99% \
       --no-sort \
