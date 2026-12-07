@@ -1,0 +1,13 @@
+[user]
+	name = Thomas Albrecht
+	email = thomas.albrecht@bachleitner-technology.com
+[credential]
+	helper = cache
+[core]
+	abbrev = 7
+	editor = vim
+[alias]
+	sw = switch
+	co = checkout
+	pushf = push --force-with-lease
+	head = rev-parse HEAD
