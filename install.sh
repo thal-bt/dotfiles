@@ -5,15 +5,28 @@
 
 set -euo pipefail
 
+# --root: install for the root user (uses /root instead of $HOME)
+INSTALL_HOME="$HOME"
+for arg in "$@"; do
+    case "$arg" in
+        --root) INSTALL_HOME="/root" ;;
+        *)
+            printf 'Unknown argument: %s\n' "$arg" >&2
+            printf 'Usage: %s [--root]\n' "${BASH_SOURCE[0]}" >&2
+            exit 1
+            ;;
+    esac
+done
+
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN_DIR="$HOME/.local/bin"
-BASHRC="$HOME/.bashrc"
+BIN_DIR="$INSTALL_HOME/.local/bin"
+BASHRC="$INSTALL_HOME/.bashrc"
 
 log() { printf '[dotfiles] %s\n' "$*"; }
 
 # 1. Git configuration
-ln -sfn "$DOTFILES_DIR/git/gitconfig" "$HOME/.gitconfig"
-log "linked ~/.gitconfig -> $DOTFILES_DIR/git/gitconfig"
+ln -sfn "$DOTFILES_DIR/git/gitconfig" "$INSTALL_HOME/.gitconfig"
+log "linked $INSTALL_HOME/.gitconfig -> $DOTFILES_DIR/git/gitconfig"
 
 # 2. CLI tools: link everything in bin/ into ~/.local/bin
 mkdir -p "$BIN_DIR"
