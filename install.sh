@@ -37,19 +37,7 @@ for tool in "$DOTFILES_DIR"/bin/*; do
     log "linked $BIN_DIR/$name"
 done
 
-# 3. Make sure ~/.local/bin is on PATH for interactive bash sessions.
-#    Ubuntu's default ~/.profile already adds it, but devcontainer
-#    images do not always ship that default.
-if ! grep -qs 'dotfiles: PATH' "$BASHRC"; then
-    cat >> "$BASHRC" << 'EOF'
-
-# dotfiles: PATH
-case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) export PATH="$HOME/.local/bin:$PATH" ;;
-esac
-EOF
-    log "added ~/.local/bin to PATH in ~/.bashrc"
-fi
+# bashrc
+ln -sfn "${DOTFILES_DIR}/bash/bashrc" $HOME/.bashrc
 
 log "install finished"
