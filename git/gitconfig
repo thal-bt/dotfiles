@@ -2,7 +2,7 @@
 	name = Thomas Albrecht
 	email = thomas.albrecht@bachleitner-technology.com
 [credential]
-	helper = cache
+	helper = store
 [core]
 	abbrev = 7
 	editor = vim
@@ -29,4 +29,8 @@
 [diff]
 	tool = code
 [merge]
-	tool = code
+	tool = vscode
+[rebase]
+	autosquash = true
+[mergetool "vscode"]
+	cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
