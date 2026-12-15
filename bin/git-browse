@@ -7,19 +7,27 @@
 # with Ctrl+M (which is the same as Enter).
 
 function parse_args() {
-  preview=(--preview "$(show_commit --preview)")
   log_opts=()
+  show_opts=()
+  no_preview=0
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --)
         shift
-        log_opts=("$@")
+        while [[ $# -gt 0 && "$1" != "--" ]]; do
+          log_opts+=("$1")
+          shift
+        done
+        if [[ $# -gt 0 ]]; then
+          shift
+          show_opts=("$@")
+        fi
         break
         ;;
 
       --no-preview)
-        preview=()
+        no_preview=1
         ;;
 
       *)
@@ -31,6 +39,12 @@ function parse_args() {
 
     shift
   done
+
+  if [[ $no_preview -eq 0 ]]; then
+    preview=(--preview "$(show_commit --preview)")
+  else
+    preview=()
+  fi
 }
 
 function show_help() {
@@ -44,9 +58,11 @@ Browse git history using fzf.
 Options:
   --no-preview  Do not show preview with the commit diff
 
-Anything after -- is passed to git log, e.g.
+Anything after the first -- is passed to git log, e.g.
   git browse -- -S this_changed
   git browse -- -20
+Anything after the second -- is passed to git show e.g.
+  git browse -- path/to/file -- path/to/file
 
 Key bindings:
   Ctrl+H        Preview pane page down
@@ -92,7 +108,7 @@ function show_commit() {
     fi
   fi
 
-  extract_sha_and "GIT_PAGER_ARGS= git show $color % $diff_so_fancy"
+  extract_sha_and "GIT_PAGER_ARGS= git show $color % ${show_opts[*]} $diff_so_fancy"
 }
 
 function copy_sha() {
