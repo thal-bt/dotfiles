@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+show_help() {
+    cat << EOT
+Merges the given devcontainer.json (SRC) with local additions from ~/devcontainer-add.json
+
+Usage: $0 SRC DEST
+EOT
+}
+
+if [ $# != 2 ]; then
+    show_help
+    exit 2
+fi
+
+SRC=$1
+DEST=$2
+
+ADD=~/devcontainer-add.json
+
+# jq can't handle jsonc (JSON with C-style comments)
+jq -s '.[0] * .[1]' <(grep -v '^[[:space:]]*//' "$SRC" ) <(grep -v '^[[:space:]]*//' "$ADD" ) > "$DEST"
