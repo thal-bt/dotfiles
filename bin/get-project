@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CONFIG_MK=$(git rev-parse --show-toplevel)/config.mk
+
+if [ -z "$CONFIG_MK" ]; then
+    echo "No config.mk found!"
+    exit 1
+elif ! [ -e $CONFIG_MK ]; then
+    echo "$CONFIG_MK not present!"
+    exit 1
+fi
+
+do_export=
+property=
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -e|--export)
+        do_export=1
+        ;;
+
+        -g|--get)
+        property=$2
+        shift
+        ;;
+
+        *)
+        printf 'Unknown option: %s\n\n' "$1" >&2
+        show_help >&2
+        exit 1
+        ;;
+    esac
+
+    shift
+done
+
+
+get_property() {
+    [ -z "$do_export" ] || echo -n "export "
+    grep "^${1}" $CONFIG_MK | tr -d ' '
+}
+
+if [ -n "$property" ]; then
+    get_property $property
+    exit 0
+fi
+
+get_property PROJECT
+get_property SUBPROJECT
+
