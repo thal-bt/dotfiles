@@ -2,16 +2,6 @@
 
 set -euo pipefail
 
-CONFIG_MK=$(git rev-parse --show-toplevel)/config.mk
-
-if [ -z "$CONFIG_MK" ]; then
-    echo "No config.mk found!"
-    exit 1
-elif ! [ -e $CONFIG_MK ]; then
-    echo "$CONFIG_MK not present!"
-    exit 1
-fi
-
 do_export=
 property=
 
@@ -26,6 +16,11 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
 
+        -c|--configfile)
+        CONFIG_MK=$2
+        shift
+        ;;
+
         *)
         printf 'Unknown option: %s\n\n' "$1" >&2
         show_help >&2
@@ -36,10 +31,19 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
+CONFIG_MK=$(git rev-parse --show-toplevel)/config.mk
+
+if [ -z "$CONFIG_MK" ]; then
+    echo "No config.mk found!"
+    exit 1
+elif ! [ -e $CONFIG_MK ]; then
+    echo "$CONFIG_MK not present!"
+    exit 1
+fi
 
 get_property() {
     [ -z "$do_export" ] || echo -n "export "
-    grep "^${1}" $CONFIG_MK | tr -d ' '
+    grep "^\(export \|\)${1}" $CONFIG_MK | sed -e 's/^export//g' | tr -d ' '
 }
 
 if [ -n "$property" ]; then
@@ -50,3 +54,9 @@ fi
 get_property PROJECT
 get_property SUBPROJECT
 
+
+# handy to resemble the project variable of the Jenkinsfile
+if [ -z "$do_export" ]; then
+    export SUBPROJECT=$(get_property property SUBPROJECT | cut -d= -f2)
+    echo "export ${PROJECT}${SUBPROJECT+/}${SUBPROJECT:-}"
+fi
