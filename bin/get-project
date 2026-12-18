@@ -43,7 +43,7 @@ fi
 
 get_property() {
     [ -z "$do_export" ] || echo -n "export "
-    grep "^\(export \|\)${1}" $CONFIG_MK | sed -e 's/^export//g' | tr -d ' '
+    grep "^\(export \|\)${1}" $CONFIG_MK | sed -e 's/^export//g' | tr -d ' ' || echo "$1="
 }
 
 if [ -n "$property" ]; then
@@ -56,7 +56,7 @@ get_property SUBPROJECT
 
 
 # handy to resemble the project variable of the Jenkinsfile
-if [ -z "$do_export" ]; then
-    export SUBPROJECT=$(get_property property SUBPROJECT | cut -d= -f2)
-    echo "export ${PROJECT}${SUBPROJECT+/}${SUBPROJECT:-}"
+if [ -n "$do_export" ]; then
+    SUBPROJECT=$(get_property SUBPROJECT | cut -d= -f2)
+    echo "export $(get_property PROJECT)${SUBPROJECT:+/${SUBPROJECT}}"
 fi
