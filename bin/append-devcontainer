@@ -17,6 +17,7 @@ SRC=$1
 DEST=$2
 # ensure we delete possible symlinks
 rm -f $DEST
+mkdir -p $(dirname $DEST)
 
 ADD=~/dotfiles/vs-code/devcontainer-add.json
 
