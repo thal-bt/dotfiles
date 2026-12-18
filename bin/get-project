@@ -57,6 +57,7 @@ get_property SUBPROJECT
 
 # handy to resemble the project variable of the Jenkinsfile
 if [ -n "$do_export" ]; then
+    PROJECT=$(get_property PROJECT | cut -d= -f2)
     SUBPROJECT=$(get_property SUBPROJECT | cut -d= -f2)
-    echo "export $(get_property PROJECT)${SUBPROJECT:+/${SUBPROJECT}}"
+    echo "export project=${PROJECT}${SUBPROJECT:+/${SUBPROJECT}}"
 fi
