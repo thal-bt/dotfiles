@@ -1,0 +1,13 @@
+{
+  "features": {
+    "ghcr.io/guiyomh/features/vim:0": {},
+    "ghcr.io/jsburckhardt/devcontainer-features/fzf:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "dotfiles.repository": "https://github.com/thal-bt/dotfiles.git"
+      }
+    }
+  }
+}

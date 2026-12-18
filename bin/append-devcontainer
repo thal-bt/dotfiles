@@ -15,8 +15,11 @@ fi
 
 SRC=$1
 DEST=$2
+# ensure we delete possible symlinks
+rm -f $DEST
 
-ADD=~/devcontainer-add.json
+ADD=~/dotfiles/vs-code/devcontainer-add.json
 
 # jq can't handle jsonc (JSON with C-style comments)
 jq -s '.[0] * .[1]' <(grep -v '^[[:space:]]*//' "$SRC" ) <(grep -v '^[[:space:]]*//' "$ADD" ) > "$DEST"
+echo "Merged $DEST from $SRC and $ADD"
