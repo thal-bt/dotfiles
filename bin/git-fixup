@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# git-fixup is a tool to help maintain clean commit history.
+# Often times one forgets something to commit or has to fix a typo
+# but there were unrelated commits in the meantime.
+# This tool tracks down the related commit to amend to (with git commit --fixup)
+# Finally, git rebase --autosquash can be used to squash the commits together for a clean git history
+#
+# This is a wrapper around git-absorb (https://github.com/tummychow/git-absorb)
+# with additional convenience options. For the --choose path, fzf is required.
+
+function show_help() {
+    cat << 'EOF'
+Usage: git fixup [OPTIONS]
+
+Wrapper around git-absorb for maintaining clean commit history.
+Automatically finds the right commit to amend and creates fixup! commits.
+Afterwards, run: git rebase -i --autosquash <base>
+
+Options:
+  -a, --add              Stage all tracked changes (git add -u) before absorbing
+  -t, --target <branch>  Use this branch as the base for finding fixup targets
+  -c, --choose           Skip automatic detection; pick target commit with fzf
+  -n, --dry-run          Don't make any changes (passes --dry-run to git absorb)
+  -r, --rebase           Run rebase --autosquash after absorbing
+  -h, --help             Show this help
+
+Examples:
+  git fixup              Absorb already-staged changes
+  git fixup -a           Stage all tracked changes, then absorb
+  git fixup -t main      Absorb, searching back to main
+  git fixup -c           Manually pick target commit with fzf
+  git fixup -a -r        Stage, absorb, and rebase
+
+Notes:
+  - For forgotten includes/imports (pure insertions), use --choose.
+    Automatic detection works best for modifications to existing lines.
+  - Requires git-absorb for the default path, fzf for --choose.
+EOF
+}
+
+function die() {
+    printf 'git-fixup: %s\n' "$1" >&2
+    exit 1
+}
+
+function check_staged() {
+    if git diff --cached --quiet; then
+        die "No staged changes. Stage something first or use --add."
+    fi
+}
+
+function choose_commit() {
+    # Let the user pick a target commit using fzf, similar to git-browse.
+    # Shows recent commits; user selects one or aborts with Esc.
+    command -v fzf > /dev/null 2>&1 || die "fzf is required for --choose but not found."
+
+    local sha
+    sha=$(git log --graph \
+        --color=always \
+        --format='%C(auto)%h%d %s %C(black)%C(bold)%cr' \
+        -n 50 \
+        | fzf --ansi \
+            --height=99% \
+            --no-sort \
+            --reverse \
+            --tiebreak=index \
+            --prompt='Fixup target> ' \
+            --header='Select the commit to fixup (Esc to abort)' \
+            --bind 'ctrl-j:preview-down,ctrl-k:preview-up' \
+            --preview 'echo {} | grep --only-matching --extended-regexp "\b[a-f0-9]+" | head -n 1 | xargs -I % git show --color=always %' \
+            --preview-window='right:50%' \
+        | grep --only-matching --extended-regexp '\b[a-f0-9]+' \
+        | head -n 1)
+
+    if [[ -z "$sha" ]]; then
+        die "Aborted."
+    fi
+
+    # Resolve to full SHA
+    sha=$(git rev-parse "$sha")
+    printf 'Creating fixup for %s (%s)\n' "${sha:0:12}" "$(git log -1 --format=%s "$sha")"
+    git commit --fixup="$sha"
+}
+
+# --- Parse arguments ---
+
+do_add=0
+do_choose=0
+target=
+absorb_args=()
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -a|--add)
+            do_add=1
+            ;;
+        -t|--target)
+            target=$2
+            shift
+            ;;
+        -c|--choose)
+            do_choose=1
+            ;;
+        -n|--dry-run)
+            absorb_args+=("--dry-run")
+            ;;
+        -r|--rebase)
+            absorb_args+=("--and-rebase")
+            ;;
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        *)
+            printf 'Unknown option: %s\n\n' "$1" >&2
+            show_help >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+# --- Main logic ---
+
+# Ensure we're in a git repo
+git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "Not inside a git repository."
+
+if [[ $do_add -eq 1 ]]; then
+    git add -p
+fi
+
+check_staged
+
+if [[ $do_choose -eq 1 ]]; then
+    choose_commit
+else
+    command -v git-absorb > /dev/null 2>&1 || die "git-absorb not found. Install it from https://github.com/tummychow/git-absorb"
+
+    if [[ -n "$target" ]]; then
+        absorb_args+=("--base" "$target")
+    fi
+
+    git absorb "${absorb_args[@]}"
+fi
